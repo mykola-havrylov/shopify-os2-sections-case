@@ -31,8 +31,10 @@ class CartDrawer extends HTMLElement {
     this.retry = null;
     this.noteTimer = null;
     this.recommendations = new Map();
+    this.pressedOnBackdrop = false;
     this.confirm({ regions: [...this.querySelectorAll('[data-cart-region]')], bubble: this.bubble });
 
+    this.addEventListener('pointerdown', this.onPointerDown);
     this.addEventListener('click', this.onClick);
     this.addEventListener('change', this.onChange);
     this.addEventListener('input', this.onInput);
@@ -41,6 +43,7 @@ class CartDrawer extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this.removeEventListener('pointerdown', this.onPointerDown);
     this.removeEventListener('click', this.onClick);
     this.removeEventListener('change', this.onChange);
     this.removeEventListener('input', this.onInput);
@@ -263,8 +266,14 @@ class CartDrawer extends HTMLElement {
     this.open();
   };
 
+  onPointerDown = (event) => {
+    this.pressedOnBackdrop = event.target === this.dialog;
+  };
+
   onClick = (event) => {
-    if (event.target === this.dialog || event.target.closest('[data-cart-drawer-close]')) {
+    const backdrop = event.target === this.dialog && this.pressedOnBackdrop;
+    this.pressedOnBackdrop = false;
+    if (backdrop || event.target.closest('[data-cart-drawer-close]')) {
       this.close();
       return;
     }

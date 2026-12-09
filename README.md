@@ -86,7 +86,7 @@ Checks, the same ones CI runs on pull requests:
 ```powershell
 npm run format:check
 npm run lint
-shopify theme check
+npm run theme-check
 ```
 
 The demo catalog (14 products, 30 images, 5 collections) is loaded through the Admin API from `data/`. Copy

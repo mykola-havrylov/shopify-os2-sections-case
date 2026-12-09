@@ -20,13 +20,13 @@ simulated slow 4G and 4× CPU slowdown; desktop: default desktop settings). Rang
 
 ## Static checks
 
-| Check                                     | Result               |
-| ----------------------------------------- | -------------------- |
-| Theme Check (`theme-check:recommended`)   | 77 files, 0 offenses |
-| Prettier (`npm run format:check`)         | All files formatted  |
-| ESLint (`npm run lint`)                   | 0 problems           |
-| Hardcoded `cdn.shopify.com` or store URLs | None in theme files  |
-| UI text outside `locales/*.json`          | None                 |
+| Check                                     | Result                                                                                                                |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Theme Check (`npm run theme-check`)       | 65 files, 0 errors, 1 warning: `UnusedDocParam` for the optional `form` parameter of `snippets/quantity-input.liquid` |
+| Prettier (`npm run format:check`)         | All files formatted                                                                                                   |
+| ESLint (`npm run lint`)                   | 0 problems                                                                                                            |
+| Hardcoded `cdn.shopify.com` or store URLs | None in theme files                                                                                                   |
+| UI text outside `locales/*.json`          | None                                                                                                                  |
 
 ## Accessibility (axe-core 4.10.2)
 

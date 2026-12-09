@@ -86,6 +86,7 @@ Checks, the same ones CI runs on pull requests:
 ```powershell
 npm run format:check
 npm run lint
+npm test
 npm run theme-check
 ```
 

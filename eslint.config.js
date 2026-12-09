@@ -13,7 +13,7 @@ export default [
     },
   },
   {
-    files: ['eslint.config.js', 'scripts/**/*.js'],
+    files: ['eslint.config.js', 'scripts/**/*.js', 'tests/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },

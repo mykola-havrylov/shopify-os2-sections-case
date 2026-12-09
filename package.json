@@ -10,6 +10,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint .",
+    "test": "node --test",
     "theme-check": "npx --yes @shopify/cli@5.2.2 theme check --fail-level error",
     "catalog:seed": "node scripts/seed-catalog.js",
     "catalog:seed:dry-run": "node scripts/seed-catalog.js --dry-run",

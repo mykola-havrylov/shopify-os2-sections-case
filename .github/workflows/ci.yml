@@ -21,7 +21,7 @@ jobs:
           SHOPIFY_CLI_NO_ANALYTICS: '1'
 
   format-lint:
-    name: Format and lint
+    name: Format, lint and tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -34,3 +34,4 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
+      - run: npm test

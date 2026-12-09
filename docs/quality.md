@@ -20,13 +20,14 @@ simulated slow 4G and 4× CPU slowdown; desktop: default desktop settings). Rang
 
 ## Static checks
 
-| Check                                     | Result                                                                                                                |
-| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Theme Check (`npm run theme-check`)       | 65 files, 0 errors, 1 warning: `UnusedDocParam` for the optional `form` parameter of `snippets/quantity-input.liquid` |
-| Prettier (`npm run format:check`)         | All files formatted                                                                                                   |
-| ESLint (`npm run lint`)                   | 0 problems                                                                                                            |
-| Hardcoded `cdn.shopify.com` or store URLs | None in theme files                                                                                                   |
-| UI text outside `locales/*.json`          | None                                                                                                                  |
+| Check                                     | Result                                                                                                                                                                                                                                         |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Theme Check (`npm run theme-check`)       | 65 files, 0 errors, 1 warning: `UnusedDocParam` for the optional `form` parameter of `snippets/quantity-input.liquid`                                                                                                                          |
+| Prettier (`npm run format:check`)         | All files formatted                                                                                                                                                                                                                            |
+| ESLint (`npm run lint`)                   | 0 problems                                                                                                                                                                                                                                     |
+| Unit tests (`npm test`)                   | 90 passed, 0 failed: catalog scripts (CSV, images, Admin API client, product, collection and image sync, store check) and the cart drawer's queue, errors, limit message and closing; drawer rendering, rollback and focus are checked by hand |
+| Hardcoded `cdn.shopify.com` or store URLs | None in theme files                                                                                                                                                                                                                            |
+| UI text outside `locales/*.json`          | None                                                                                                                                                                                                                                           |
 
 ## Accessibility (axe-core 4.10.2)
 

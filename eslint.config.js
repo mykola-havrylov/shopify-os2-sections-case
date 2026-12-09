@@ -2,7 +2,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 
 export default [
-  { ignores: ['node_modules/', 'agents-doc/'] },
+  { ignores: ['node_modules/'] },
   js.configs.recommended,
   {
     files: ['assets/**/*.js'],
@@ -13,7 +13,7 @@ export default [
     },
   },
   {
-    files: ['eslint.config.js', 'scripts/**/*.js'],
+    files: ['eslint.config.js', 'scripts/**/*.js', 'tests/**/*.js'],
     languageOptions: {
       globals: globals.node,
     },

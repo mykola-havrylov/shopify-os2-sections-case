@@ -40,10 +40,17 @@ templates, theme blocks and Theme Editor control — so it uses the last Skeleto
   `.prettierignore`. An editor save commits them in Shopify's own JSON layout
   ([GitHub integration](https://shopify.dev/docs/storefronts/themes/tools/github)), so formatting them in code would
   only produce a diff on the next save. Theme Check still validates them.
-- CI runs `shopify/theme-check-action@v2` without its optional `token` input. With the token the action also posts a
-  GitHub check run, which in this repository fails with `HttpError: Not Found` before any result is reported. Without
-  it the action runs `shopify theme check` and fails the job on errors; only the check annotations are missing
-  ([action configuration](https://github.com/Shopify/theme-check-action#configuration)).
+- `npm run theme-check` runs Theme Check from a pinned Shopify CLI (`@shopify/cli@5.2.2`, `--fail-level error`), and
+  CI runs the same script, so a local check and the CI job use the same CLI version. `shopify/theme-check-action@v2`
+  is not used: it installs the latest CLI on every run, so a new CLI release could change or break the job without any
+  change in this repository. Dependabot does not track a version inside an npm script, so the CLI version is raised
+  by hand; Dependabot's `npm` updates cover the `devDependencies` only.
+- `npm test` runs the unit tests in `tests/` with Node's built-in `node:test`, without extra dependencies, and CI runs
+  it after Prettier and ESLint. The catalog scripts take `fetch`, the clock and the delay as parameters, so their tests
+  use fakes instead of a store. `assets/cart-drawer.js` is a browser custom element: its test replaces `HTMLElement`,
+  `customElements`, `document` and `fetch` with stubs and covers the request queue, error messages, the inventory
+  limit message and closing. Rendering, rollback and focus need a real DOM and are checked by hand
+  ([cart-drawer.md](cart-drawer.md#reproducing-each-state)).
 - `.shopifyignore` excludes extension-less files and common temporary extensions (`*~`, `*.swp`, `*.tmp`, `*.bak`)
   from every Shopify CLI command
   ([Shopify CLI for themes](https://shopify.dev/docs/storefronts/themes/tools/cli#excluding-files-from-shopify-cli)).

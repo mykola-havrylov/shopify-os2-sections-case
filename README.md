@@ -33,7 +33,7 @@ the published theme: 95–100 performance, 100 accessibility, best practices and
 Shared theme blocks: `heading` (level and size set separately), `text` (eyebrow, small, body, large), `button`
 (primary, secondary, link with arrow), `group` (row or column on the spacing scale) and `list` with `_list-item`.
 Details: [sections.md](docs/sections.md), [blocks.md](docs/blocks.md). Design tokens, color schemes and contrast:
-[design.md](docs/design.md); the style guide template (`page.styleguide.json`) renders every token and component in
+[DESIGN.md](DESIGN.md); the style guide template (`page.styleguide.json`) renders every token and component in
 each color scheme.
 
 The store pages are also part of the theme: header with a mobile menu, footer, collection page with pagination,

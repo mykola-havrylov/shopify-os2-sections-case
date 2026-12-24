@@ -47,7 +47,7 @@ Rules: WCAG 2.0 A/AA, WCAG 2.1 A/AA and best practices, at 1280×800 and 375×81
 and at least 4.5:1 for 90% of the area behind the text.
 
 ² The drawer uses the same colour tokens as the rest of the theme; every text pair in every scheme is 4.5:1 or more
-([design.md](design.md#contrast)).
+([DESIGN.md](../DESIGN.md#contrast)).
 
 ## Keyboard
 

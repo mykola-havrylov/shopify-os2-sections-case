@@ -118,7 +118,7 @@ block's or section's `{% stylesheet %}`. A value becomes a token only when at le
   with four schemes (Base, Surface, Inverse, Accent). Each scheme becomes a `.color-<id>` class, and the first one also
   applies to `:root`, so a section only adds the class of the scheme it uses.
 - Every text and button pair in every scheme meets WCAG 2.1 AA (4.5:1 for text, 3:1 for the button fill and control
-  boundaries); the computed table is in [design.md](design.md#contrast). For that reason the secondary text color is
+  boundaries); the computed table is in [DESIGN.md](../DESIGN.md#contrast). For that reason the secondary text color is
   `#6E655C` (5.1:1 on Base), not the art direction's lighter `#8A7F73` (3.5:1).
 - Each scheme has a `surface` color, the background behind images and image placeholders. It is per scheme because the
   Surface scheme's background equals the Base scheme's surface, and a placeholder in its own section's color would be

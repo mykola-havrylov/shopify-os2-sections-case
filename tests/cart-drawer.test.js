@@ -45,7 +45,12 @@ globalThis.document = {
   getElementById: () => null,
   activeElement: null,
 };
-globalThis.window = { location: { pathname: '/products/tea-cup', assign: mock.fn() } };
+globalThis.window = { location: { pathname: '/products/tea-cup', assign: mock.fn(), reload: mock.fn() } };
+globalThis.DOMParser = class {
+  parseFromString() {
+    return { querySelector: () => ({ value: 'Note from the server' }) };
+  }
+};
 await import('../assets/cart-drawer.js');
 
 const SECTIONS = { 'cart-drawer': '<div></div>', 'cart-icon-bubble': '<a></a>', 'cart-live-region-text': 'Updated' };
@@ -95,6 +100,7 @@ function createDrawer() {
     '[data-cart-message]': { hidden: true },
     '[data-cart-message-text]': { textContent: '' },
     '[data-cart-retry]': { hidden: true },
+    '[data-cart-note]': { value: '' },
   };
   drawer.connectedCallback();
   drawer.render = mock.fn();
@@ -110,6 +116,8 @@ const requests = () =>
 beforeEach(() => {
   globalThis.fetch = mock.fn(async () => cart());
   globalThis.window.location.assign.mock.resetCalls();
+  globalThis.window.location.reload.mock.resetCalls();
+  globalThis.window.location.pathname = '/products/tea-cup';
 });
 
 describe('cart changes', () => {
@@ -228,6 +236,133 @@ describe('cart errors', () => {
     await flush();
 
     assert.deepEqual(globalThis.window.location.assign.mock.calls[0].arguments, ['/cart']);
+  });
+});
+
+describe('standard actions', () => {
+  const result = { cart: { totalQuantity: 1 }, userErrors: [{ message: 'Sold out' }] };
+  const sectionsResponse = () => json(200, SECTIONS);
+  const reloads = () => globalThis.window.location.reload.mock.callCount();
+
+  it('renders the sections of the current page and returns the untouched result', async () => {
+    globalThis.fetch = mock.fn(async () => sectionsResponse());
+    const drawer = createDrawer();
+
+    assert.equal(await drawer.runAction(async () => result), result);
+    assert.equal(
+      globalThis.fetch.mock.calls[0].arguments[0],
+      '/products/tea-cup?sections=cart-drawer,cart-icon-bubble,cart-live-region-text',
+    );
+    assert.deepEqual(drawer.render.mock.calls[0].arguments, [SECTIONS]);
+    assert.equal(reloads(), 0);
+  });
+
+  it('waits for the running request and holds later ones until the sections arrive', async () => {
+    const log = [];
+    const first = deferred();
+    globalThis.fetch = mock.fn(async (url) => {
+      log.push(url.split('?')[0]);
+      if (url === '/cart/add.js') return first.promise;
+      return url.includes('?sections=') ? sectionsResponse() : cart();
+    });
+    const drawer = createDrawer();
+
+    const added = drawer.add({ id: 1, quantity: 1 });
+    const action = drawer.runAction(async () => log.push('action'));
+    const changed = drawer.change('line-1', 2);
+    await flush();
+    assert.deepEqual(log, ['/cart/add.js']);
+
+    first.resolve(cart());
+    await Promise.all([added, action, changed]);
+    assert.deepEqual(log, ['/cart/add.js', 'action', '/products/tea-cup', '/cart/change.js']);
+  });
+
+  it('keeps a waiting quantity on screen and rolls a failed change back to the cart after the action', async () => {
+    const region = { cloneNode: () => region };
+    globalThis.fetch = mock.fn(async (url) =>
+      url.includes('?sections=') ? sectionsResponse() : json(422, { description: 'Sold out' }),
+    );
+    const drawer = createDrawer();
+    delete drawer.confirm;
+    delete drawer.rollback;
+    drawer.parseSections = () => ({ regions: [region] });
+    drawer.swap = mock.fn();
+
+    const action = deferred();
+    const running = drawer.runAction(() => action.promise);
+    await flush();
+    const changed = drawer.change('line-1', 5);
+    action.resolve(result);
+    await running;
+    assert.equal(drawer.render.mock.callCount(), 0);
+    assert.equal(drawer.swap.mock.callCount(), 0);
+
+    await changed;
+    assert.equal(drawer.swap.mock.callCount(), 1);
+    assert.equal(drawer.swap.mock.calls[0].arguments[0].regions[0], region);
+    assert.equal(drawer.messageText.textContent, 'Sold out');
+  });
+
+  it('passes a failed action to the caller and keeps the queue running', async () => {
+    const drawer = createDrawer();
+    const error = new Error('Aborted');
+    await assert.rejects(
+      drawer.runAction(async () => {
+        throw error;
+      }),
+      error,
+    );
+    assert.equal(globalThis.fetch.mock.callCount(), 0);
+
+    await drawer.change('line-1', 2);
+    assert.equal(drawer.render.mock.callCount(), 1);
+  });
+
+  it('reloads the page and still returns the result when the sections cannot be loaded', async () => {
+    const failures = [
+      async () => {
+        throw new TypeError('Failed to fetch');
+      },
+      async () => json(500, {}),
+      async () => json(200, { ...SECTIONS, 'cart-drawer': null }),
+    ];
+    for (const [index, failure] of failures.entries()) {
+      globalThis.fetch = mock.fn(failure);
+      const drawer = createDrawer();
+      assert.equal(await drawer.runAction(async () => result), result);
+      assert.equal(reloads(), index + 1);
+      assert.equal(drawer.render.mock.callCount(), 0);
+    }
+  });
+
+  it('reloads the cart page, where the cart is also in the main content', async () => {
+    globalThis.window.location.pathname = '/cart';
+    const drawer = createDrawer();
+    assert.equal(await drawer.runAction(async () => result), result);
+    assert.equal(reloads(), 1);
+    assert.equal(globalThis.fetch.mock.callCount(), 0);
+  });
+
+  it('shows a note set by the action unless the customer has an unsaved one', async () => {
+    globalThis.fetch = mock.fn(async () => sectionsResponse());
+    const drawer = createDrawer();
+    const note = drawer.elements['[data-cart-note]'];
+    await drawer.runAction(async () => result);
+    assert.equal(note.value, 'Note from the server');
+
+    note.value = 'Typed by the customer';
+    drawer.onInput({ target: { closest: () => note } });
+    clearTimeout(drawer.noteTimer);
+    await drawer.runAction(async () => result);
+    assert.equal(note.value, 'Typed by the customer');
+
+    globalThis.fetch = mock.fn(async () => cart());
+    drawer.saveNote(note.value);
+    await flush();
+    globalThis.fetch = mock.fn(async () => sectionsResponse());
+    await drawer.runAction(async () => result);
+    assert.equal(note.value, 'Note from the server');
   });
 });
 

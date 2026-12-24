@@ -64,6 +64,51 @@ Full list with reasons and shopify.dev references: [decisions.md](docs/decisions
 - **Theme editor and Git.** `main` and `dev` are connected to the published and a draft theme; editor saves are
   commits. A page template in the repository (`templates/page.process.json`) is built only in the theme editor.
 
+## Works with apps and AI agents
+
+**Problem.** Apps, and AI agents that a shopper uses in the browser, change the cart with Shopify's
+[standard actions](https://shopify.dev/docs/api/storefront-events-and-actions/actions/update-cart). When Shopify does not
+recognize how a theme renders its cart, `updateCart` reloads the whole page: an open drawer closes, and the shopper
+loses their place.
+
+**Result.** This theme configures the action, so the drawer, the cart count and the screen reader message update in
+place. The scroll position, the focused control and the open drawer stay as they were. The action runs in the same queue
+as the shopper's own clicks, so their requests never run at the same time. In the other direction, the theme announces
+its own line changes with Shopify's
+[standard events](https://shopify.dev/docs/api/storefront-events-and-actions/events/cart-lines-update), so an app can
+follow the cart without knowing the theme's code.
+
+**Try it.** Open a product page of the live demo, scroll down and run this in the browser console:
+
+```js
+document.addEventListener('shopify:cart:lines-update', (event) => console.log(event.action, event.context));
+
+await Shopify.actions.updateCart({
+  lines: [{ merchandiseId: document.querySelector('[name="id"]').value, quantity: 1 }],
+});
+```
+
+The cart count changes without a reload, and the console shows one event: `add standard-action`. The "Add to cart"
+button gives one event too: `add product`.
+
+**With an AI model.** Shopify's [WebMCP tools](https://shopify.dev/docs/api/web-mcp) for AI agents call the same action.
+Checked with Gemini 4 Hydrogen in the
+[Model Context Tool Inspector](https://github.com/beaufortfrancois/model-context-tool-inspector) extension, Chrome 159, on
+the draft theme. Asked to "Change the mug quantity in my cart to 4", the model called `update_cart` on its own; the open
+drawer went from 2 to 4 in place, with one `update standard-action` event and no reload. No third-party app was tested.
+
+| Before: the page reloads and the drawer closes                                                                                                     | After: the open drawer updates in place                                                                                 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| ![Without the configuration, the page reloads after Gemini changes the quantity, and the cart drawer is closed](docs/media/update-cart-before.gif) | ![With the configuration, the open cart drawer shows the quantity change from 2 to 4](docs/media/update-cart-after.gif) |
+
+Both recordings use the same request; "before" is the theme without the configuration. They leave out most of the wait
+for the model and hide the cart's access key. Edge cases and steps to
+reproduce them: [cart-drawer.md](docs/cart-drawer.md#changes-from-apps-and-agents).
+
+The rules for changing the theme are in [AGENTS.md](AGENTS.md) and its design decisions in [DESIGN.md](DESIGN.md), the
+files that [Shopify's Sidekick and local coding agents](https://shopify.dev/docs/storefronts/themes/agentic-workflows/agents-md)
+read from the theme root.
+
 ## Accessibility
 
 WCAG 2.1 AA is the target. On every page type: 0 axe-core violations at desktop and mobile widths, every text and
@@ -107,6 +152,8 @@ Menus are created by hand in the admin ([catalog.md](data/catalog.md)).
 - The free-shipping progress in the cart drawer is shown only when the cart is in the store currency, because Liquid
   cannot convert the threshold between currencies.
 - Discount codes are entered at checkout, not in the cart drawer.
+- The cart page reloads after `updateCart` instead of updating in place, and its own form sends no standard events.
+- Standard events cover cart line changes only: none for the order note, cart views, products, collections or search.
 - The demo catalog does not track inventory, so every variant can be added to the cart.
 - No countdown timers, stock pressure, invented reviews, discount badges, pop-ups or autoplay carousels.
 

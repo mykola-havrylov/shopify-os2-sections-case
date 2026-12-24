@@ -24,7 +24,10 @@ class ProductForm extends HTMLElement {
     this.error.textContent = '';
 
     try {
-      await drawer.add({ id: Number(data.get('id')), quantity: Number(data.get('quantity')) || 1 });
+      await drawer.add(
+        { id: Number(data.get('id')), quantity: Number(data.get('quantity')) || 1 },
+        { context: 'product', target: this },
+      );
       drawer.open();
     } catch (error) {
       this.error.textContent =

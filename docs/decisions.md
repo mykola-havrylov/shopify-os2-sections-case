@@ -363,3 +363,36 @@ A section without blocks (and, for the hero and the feature banner, without an i
 storefront, only the wrapper element that Shopify adds to every section. In the theme editor (`request.design_mode`)
 it renders, so the merchant can select it and add blocks. Customers never see an empty coloured band or a
 heading with nothing under it.
+
+## Apps and agents
+
+### 25. `updateCart` runs through the drawer's queue
+
+- **Why configure it.** Shopify's default refreshes the cart in place only on themes it recognizes and reloads the page on
+  the others ([configure actions](https://shopify.dev/docs/api/storefront-events-and-actions/actions/configure)). This
+  theme's drawer is not one of the recognized shapes.
+- **`handler`, not `getSectionsToRender()`.** With that method on `cart-drawer`, Shopify's default would take the theme for
+  a Dawn-style one, fetch the sections and swap the HTML itself. That swap would run outside the drawer's queue and
+  would not update the confirmed snapshot, so a later error would roll the drawer back to a cart from before the action.
+  The method is also a pattern the default detects, while `handler` is a documented option.
+- **Handler and queue.** The handler calls Shopify's `defaultHandler()` inside the queue, then renders the sections as
+  after any other change, and returns the result unchanged.
+- **Reload as the fallback.** Any configuration turns off Shopify's own reload, so the theme reloads the page itself when
+  the sections do not load, on the cart page, and when the drawer script is not available. Waiting changes are dropped
+  before the reload, because the page that sent them is going away.
+- **Order note.** The note field is outside the re-rendered regions, so it is synced separately after an action, and never
+  over text the customer has not saved.
+- **`openCart` is not configured.** The default calls `open()` on `<cart-drawer>`, which is the method this drawer has.
+- **Position in the layout.** Only the first `configure()` call on an action takes effect, so the script stands above
+  `content_for_header`, before any app code.
+
+### 26. Standard events for the theme's own changes
+
+- **One event per request.** Quick clicks are merged into one request, so an event per click would report changes that
+  never reached the cart. The event is dispatched when its request starts, with a promise for the result
+  ([dispatch events](https://shopify.dev/docs/api/storefront-events-and-actions/events/dispatch)).
+- **Declined is not failed.** A 4xx answer other than 429 means that Shopify declined the change, so the promise
+  resolves with `userErrors`. Network errors, timeouts, 429 and 5xx reject it and also dispatch `shopify:cart:error`.
+- **Optional library.** The events library is loaded with a dynamic `import()` through an import map. A static import
+  would stop the whole cart script if the file did not load.
+- **Scope.** Only cart line changes. The cart page's form is a normal page submit, so it dispatches no events.

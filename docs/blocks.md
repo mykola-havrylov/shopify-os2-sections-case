@@ -3,7 +3,7 @@
 Shared theme blocks live in `blocks/`. Sections and blocks list the exact block types they accept instead of
 `@theme`, so the theme editor's block picker only offers blocks that make sense in that place. Every block has a
 `{% doc %}` header and `{{ block.shopify_attributes }}` on its wrapper; every merchant-facing block has at least one
-preset. Colors, fonts, radius and spacing come from the global design tokens ([design.md](design.md)); no block
+preset. Colors, fonts, radius and spacing come from the global design tokens ([DESIGN.md](../DESIGN.md)); no block
 hardcodes a color.
 
 | Block                  | Settings                                                                                            | Renders nothing when | Accepted by                                                                      |

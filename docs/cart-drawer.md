@@ -26,6 +26,47 @@ state the drawer cannot handle.
 - **Rollback to the last confirmed state.** On an error the drawer and the cart count return to the last state the
   server confirmed. Only quantity fields and removals are optimistic, and both are restored by that snapshot.
 
+## Changes from apps and agents
+
+Apps and AI agents change the cart with Shopify's
+[`updateCart`](https://shopify.dev/docs/api/storefront-events-and-actions/actions/update-cart) action.
+`layout/theme.liquid` configures it to run through `drawer.runAction()`:
+
+1. The action waits in the same queue as the customer's changes, then Shopify writes to the cart.
+2. The drawer requests its three sections with the Section Rendering API and replaces its content and the cart count. It
+   does not open by itself.
+3. The caller gets Shopify's result unchanged: `cart`, `userErrors` and `warnings`.
+
+| Situation                                            | What happens                                                                                            |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The customer changes a quantity while an action runs | The requests run one after another. The drawer is not redrawn until the customer's change is sent.      |
+| The customer's next change fails                     | The drawer returns to the cart as it was after the action, not before it.                               |
+| The action returns `userErrors`                      | The drawer shows the actual cart; the caller gets the errors.                                           |
+| The action itself fails or is aborted                | The error reaches the caller and the queue continues.                                                   |
+| The cart changed, but the sections did not load      | The page reloads, because the drawer no longer matches the cart. Changes that were waiting are dropped. |
+| The customer is on `/cart`                           | The page reloads, because the cart page is rendered as a whole.                                         |
+| The action changes the order note                    | The note field shows the new note, unless the customer has typed one that is not saved yet.             |
+
+### Standard events
+
+The theme dispatches Shopify's standard events for its own line changes, one per request and not one per click. They
+bubble to `document`.
+
+| Change                             | Event                       | `action`           | `context` | Dispatched from |
+| ---------------------------------- | --------------------------- | ------------------ | --------- | --------------- |
+| "Add to cart" on the product page  | `shopify:cart:lines-update` | `add`              | `product` | `product-form`  |
+| "Add" on a related product         | `shopify:cart:lines-update` | `add`              | `dialog`  | `cart-drawer`   |
+| Quantity or "Remove" in the drawer | `shopify:cart:lines-update` | `update`, `remove` | `dialog`  | `cart-drawer`   |
+| Network error, timeout, 429 or 5xx | `shopify:cart:error` too    | —                  | —         | Same element    |
+
+The event's `promise` resolves with the new `cart`. When Shopify declines the change, it resolves with the current
+`cart` and `userErrors`; when the request fails, it rejects. `/cart/add.js` does not return the whole cart, so after an
+add the drawer is updated first and the cart for the event is requested after it; if only that request fails, the promise
+rejects without an error event. `updateCart` dispatches its own events with the context `standard-action`, and the
+drawer adds none.
+
+The events library is imported from Shopify's CDN. If it does not load, the cart works the same without events.
+
 ## States
 
 | State                         | What the customer sees                                                                                            |
@@ -63,3 +104,34 @@ console; `drawer` is `document.querySelector('cart-drawer')`.
    so this needs a temporary change in the admin.
 9. **Missing section.** Override the content of a `change.js` response and replace the value of `"cart-drawer"` in
    `sections` with `null`; the next change opens `/cart`.
+
+The next steps run in the console of a product page. First define a call that adds the selected variant:
+
+```js
+const add = (id = document.querySelector('[name="id"]').value) =>
+  Shopify.actions.updateCart({ lines: [{ merchandiseId: id, quantity: 1 }] });
+```
+
+10. **Action updates in place.** Open the drawer, focus a "+" button and run `await add()`: the quantity and the count
+    change, the drawer stays open and the button keeps focus.
+11. **Action during a customer's change.** With a line in the open drawer run
+    `add(); document.querySelector('cart-drawer [data-step="up"]').click()`: the requests run one after another,
+    and the quantity in the drawer equals the one in `/cart.js`.
+12. **Declined action.** Run `await add('1')`: the result has `userErrors`, and the cart does not change.
+13. **Sections did not load.** Run the code below: the page reloads and shows the new count.
+
+    ```js
+    const original = window.fetch;
+    window.fetch = (url, options) =>
+      String(url).includes('?sections=') ? Promise.resolve(new Response('', { status: 500 })) : original(url, options);
+    add();
+    ```
+
+14. **Cart page.** On `/cart` run `Shopify.actions.updateCart` with a variant id: the page reloads with the new line.
+15. **Events.** Run the code below, then use the product form and the drawer: each change logs one line, and quick clicks
+    on "+" log one line per request.
+
+    ```js
+    document.addEventListener('shopify:cart:lines-update', (event) => console.log(event.action, event.context));
+    document.addEventListener('shopify:cart:error', (event) => console.log(event.code, event.error));
+    ```

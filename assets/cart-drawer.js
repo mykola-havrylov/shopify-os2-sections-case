@@ -1,4 +1,7 @@
-/* Cart drawer: opens the drawer dialog and runs cart changes through the Cart API with bundled section rendering. */
+/*
+ * Cart drawer: opens the drawer dialog and runs cart changes through the Cart API with bundled section rendering.
+ * Each line change is announced to apps with Shopify's standard cart events; without their library the cart still works.
+ */
 
 const SECTIONS = ['cart-drawer', 'cart-icon-bubble', 'cart-live-region-text'];
 const TIMEOUT = 15000;
@@ -15,6 +18,10 @@ class CartError extends Error {
   get isNetwork() {
     return this.status === 0;
   }
+
+  get isDeclined() {
+    return this.status >= 400 && this.status < 500 && this.status !== 429;
+  }
 }
 
 class CartDrawer extends HTMLElement {
@@ -25,11 +32,13 @@ class CartDrawer extends HTMLElement {
     this.messageText = this.querySelector('[data-cart-message-text]');
     this.retryButton = this.querySelector('[data-cart-retry]');
 
+    this.standardEvents = import('@shopify/standard-events').catch(() => null);
     this.queue = Promise.resolve();
     this.pending = new Map();
     this.flushing = null;
     this.retry = null;
     this.noteTimer = null;
+    this.noteEdited = false;
     this.recommendations = new Map();
     this.pressedOnBackdrop = false;
     this.confirm({ regions: [...this.querySelectorAll('[data-cart-region]')], bubble: this.bubble });
@@ -55,6 +64,10 @@ class CartDrawer extends HTMLElement {
     return document.querySelector('#cart-icon-bubble .cart-icon-bubble');
   }
 
+  get onCartPage() {
+    return this.dataset.cartUrl === window.location.pathname;
+  }
+
   open() {
     if (!this.dialog.open) this.dialog.showModal();
     this.loadRecommendations();
@@ -64,9 +77,12 @@ class CartDrawer extends HTMLElement {
     this.dialog.close();
   }
 
-  add(item) {
+  add(item, { context = 'dialog', target = this } = {}) {
     return this.enqueue(async () => {
-      const data = await this.request(this.dataset.addUrl, item);
+      const request = this.request(this.dataset.addUrl, item);
+      const lines = [{ merchandiseId: item.id, quantity: item.quantity }];
+      this.dispatchLinesUpdate(request, { action: 'add', context, lines }, target);
+      const data = await request;
       this.clearMessage();
       this.render(data.sections);
       return data;
@@ -78,6 +94,14 @@ class CartDrawer extends HTMLElement {
       const data = await this.request(this.dataset.updateUrl, body);
       this.render(data.sections, { announce: false });
       return data;
+    });
+  }
+
+  runAction(defaultHandler) {
+    return this.enqueue(async () => {
+      const result = await defaultHandler();
+      await this.refresh();
+      return result;
     });
   }
 
@@ -104,7 +128,10 @@ class CartDrawer extends HTMLElement {
       while (this.pending.size) {
         [key, quantity] = this.pending.entries().next().value;
         this.pending.delete(key);
-        const data = await this.request(this.dataset.changeUrl, { id: key, quantity });
+        const request = this.request(this.dataset.changeUrl, { id: key, quantity });
+        const action = quantity === 0 ? 'remove' : 'update';
+        this.dispatchLinesUpdate(request, { action, context: 'dialog', lines: [{ id: key, quantity }] });
+        const data = await request;
         if (this.pending.size) {
           this.confirm(this.parseSections(data.sections));
         } else {
@@ -143,6 +170,63 @@ class CartDrawer extends HTMLElement {
       await new Promise(() => {});
     }
     return data;
+  }
+
+  async dispatchLinesUpdate(request, payload, target = this) {
+    const events = await this.standardEvents;
+    if (!events) return;
+    const { CartLinesUpdateEvent, CartErrorEvent } = events;
+    const promise = this.linesUpdateResult(request, CartLinesUpdateEvent.createCartFromAjaxResponse);
+    const event = new CartLinesUpdateEvent({ ...payload, promise });
+    event.promise.catch(() => {});
+    target.dispatchEvent(event);
+    request.catch((error) => {
+      if (error.isDeclined) return;
+      target.dispatchEvent(new CartErrorEvent({ error: this.errorText(error), code: 'SERVICE_UNAVAILABLE' }));
+    });
+  }
+
+  async linesUpdateResult(request, createCart) {
+    let data;
+    let userErrors;
+    try {
+      data = await request;
+    } catch (error) {
+      if (!error.isDeclined) throw error;
+      userErrors = [{ message: this.errorText(error) }];
+    }
+    const cart = createCart(data?.token ? data : await this.fetchCart());
+    return userErrors ? { cart, userErrors } : { cart };
+  }
+
+  async fetchCart() {
+    const response = await fetch(`${this.dataset.cartUrl}.js`, { signal: AbortSignal.timeout(TIMEOUT) });
+    if (!response.ok) throw new CartError('', response.status);
+    return response.json();
+  }
+
+  async refresh() {
+    const sections = this.onCartPage ? null : await this.fetchSections();
+    if (!sections) {
+      this.pending.clear();
+      window.location.reload();
+      return;
+    }
+    if (this.pending.size) this.confirm(this.parseSections(sections));
+    else this.render(sections);
+    this.syncNote(sections);
+  }
+
+  async fetchSections() {
+    try {
+      const response = await fetch(`${window.location.pathname}?sections=${SECTIONS}`, {
+        signal: AbortSignal.timeout(TIMEOUT),
+      });
+      const sections = response.ok ? await response.json() : null;
+      return sections && SECTIONS.every((id) => sections[id]) ? sections : null;
+    } catch {
+      return null;
+    }
   }
 
   parseSections(sections) {
@@ -202,7 +286,17 @@ class CartDrawer extends HTMLElement {
   }
 
   saveNote(note) {
-    this.update({ note }).catch((error) => this.showError(error, () => this.saveNote(note)));
+    this.update({ note })
+      .then(() => {
+        this.noteEdited = this.querySelector('[data-cart-note]').value !== note;
+      })
+      .catch((error) => this.showError(error, () => this.saveNote(note)));
+  }
+
+  syncNote(sections) {
+    if (this.noteEdited) return;
+    const note = parse(sections['cart-drawer']).querySelector('[data-cart-note]');
+    if (note) this.querySelector('[data-cart-note]').value = note.value;
   }
 
   reportLimit(key, requested, data) {
@@ -215,9 +309,12 @@ class CartDrawer extends HTMLElement {
     }
   }
 
+  errorText(error) {
+    return error.isNetwork ? this.dataset.networkError : error.message || this.dataset.genericError;
+  }
+
   showError(error, retry) {
-    const text = error.isNetwork ? this.dataset.networkError : error.message || this.dataset.genericError;
-    this.showMessage(text, error.isNetwork ? retry : null);
+    this.showMessage(this.errorText(error), error.isNetwork ? retry : null);
   }
 
   showMessage(text, retry = null) {
@@ -301,6 +398,7 @@ class CartDrawer extends HTMLElement {
   onInput = (event) => {
     const note = event.target.closest('[data-cart-note]');
     if (!note) return;
+    this.noteEdited = true;
     clearTimeout(this.noteTimer);
     this.noteTimer = setTimeout(() => this.saveNote(note.value), NOTE_DELAY);
   };

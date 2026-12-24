@@ -1,7 +1,7 @@
 {%- comment -%}
   Main layout: design tokens, font preloading, theme styles, meta tags, header and footer section groups. The script
   that configures Shopify's updateCart action stays above content_for_header, because only the first configure() call on
-  an action takes effect.
+  an action takes effect. The import map names Shopify's standard events library, which cart-drawer.js imports.
 {%- endcomment -%}
 <!doctype html>
 <html lang="{{ request.locale.iso_code }}">
@@ -30,6 +30,9 @@
 
     {% render 'meta-tags' %}
 
+    <script type="importmap">
+      { "imports": { "@shopify/standard-events": "https://cdn.shopify.com/storefront/standard-events.js" } }
+    </script>
     <script>
       document.addEventListener('DOMContentLoaded', () => {
         window.Shopify?.actions?.updateCart?.configure({

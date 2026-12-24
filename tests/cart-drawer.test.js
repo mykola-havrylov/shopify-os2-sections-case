@@ -366,6 +366,146 @@ describe('standard actions', () => {
   });
 });
 
+describe('standard events', () => {
+  class CartLinesUpdateEvent {
+    static createCartFromAjaxResponse = ({ token, item_count: totalQuantity }) => ({ id: token, totalQuantity });
+    type = 'shopify:cart:lines-update';
+    constructor(payload) {
+      Object.assign(this, payload);
+    }
+  }
+  class CartErrorEvent {
+    type = 'shopify:cart:error';
+    constructor(payload) {
+      Object.assign(this, payload);
+    }
+  }
+  const fullCart = (count) => json(200, { token: 'cart-1', item_count: count, items: [], sections: SECTIONS });
+
+  function createTrackedDrawer() {
+    const drawer = createDrawer();
+    drawer.standardEvents = Promise.resolve({ CartLinesUpdateEvent, CartErrorEvent });
+    drawer.dispatchEvent = mock.fn();
+    return drawer;
+  }
+  const dispatched = (target) => target.dispatchEvent.mock.calls.map(({ arguments: [event] }) => event);
+
+  it('dispatches one add event from the product form and reads the cart after rendering', async () => {
+    const drawer = createTrackedDrawer();
+    const form = { dispatchEvent: mock.fn() };
+    let rendersBeforeCart;
+    globalThis.fetch = mock.fn(async (url) => {
+      if (url === '/cart/add.js') return cart();
+      rendersBeforeCart = drawer.render.mock.callCount();
+      return fullCart(3);
+    });
+
+    await drawer.add({ id: 11, quantity: 2 }, { context: 'product', target: form });
+    const [event, ...rest] = dispatched(form);
+    assert.equal(rest.length, 0);
+    assert.equal(dispatched(drawer).length, 0);
+    assert.deepEqual(
+      [event.action, event.context, event.lines],
+      ['add', 'product', [{ merchandiseId: 11, quantity: 2 }]],
+    );
+    assert.deepEqual(await event.promise, { cart: { id: 'cart-1', totalQuantity: 3 } });
+    assert.equal(globalThis.fetch.mock.calls[1].arguments[0], '/cart.js');
+    assert.equal(rendersBeforeCart, 1);
+  });
+
+  it('dispatches one event per request for quick changes and uses the cart from the response', async () => {
+    const first = deferred();
+    const responses = [first.promise, fullCart(3)];
+    globalThis.fetch = mock.fn(() => responses.shift());
+    const drawer = createTrackedDrawer();
+
+    const flushing = drawer.change('line-1', 1);
+    await flush();
+    drawer.change('line-1', 2);
+    drawer.change('line-1', 3);
+    first.resolve(fullCart(1));
+    await flushing;
+
+    const events = dispatched(drawer);
+    assert.deepEqual(
+      events.map(({ action, context, lines }) => [action, context, lines]),
+      [
+        ['update', 'dialog', [{ id: 'line-1', quantity: 1 }]],
+        ['update', 'dialog', [{ id: 'line-1', quantity: 3 }]],
+      ],
+    );
+    assert.deepEqual(await events[1].promise, { cart: { id: 'cart-1', totalQuantity: 3 } });
+    assert.equal(globalThis.fetch.mock.callCount(), 2);
+  });
+
+  it('reports a quantity of zero as a removal', async () => {
+    globalThis.fetch = mock.fn(async () => fullCart(0));
+    const drawer = createTrackedDrawer();
+    await drawer.change('line-1', 0);
+    assert.deepEqual(
+      dispatched(drawer).map(({ action }) => action),
+      ['remove'],
+    );
+  });
+
+  it('resolves with the current cart and userErrors when the cart declines the change', async () => {
+    globalThis.fetch = mock.fn(async (url) =>
+      url === '/cart.js' ? fullCart(2) : json(422, { description: 'All 2 tea cups are in your cart.' }),
+    );
+    const drawer = createTrackedDrawer();
+    await drawer.change('line-1', 3);
+
+    const events = dispatched(drawer);
+    assert.equal(events.length, 1);
+    assert.deepEqual(await events[0].promise, {
+      cart: { id: 'cart-1', totalQuantity: 2 },
+      userErrors: [{ message: 'All 2 tea cups are in your cart.' }],
+    });
+  });
+
+  it('rejects and dispatches a cart error when the request fails', async () => {
+    const failures = [
+      [
+        async () => {
+          throw new TypeError('Failed to fetch');
+        },
+        'Network error',
+      ],
+      [async () => new Response('Bad gateway', { status: 502 }), 'Something went wrong'],
+    ];
+    for (const [failure, message] of failures) {
+      globalThis.fetch = mock.fn(failure);
+      const drawer = createTrackedDrawer();
+      await drawer.change('line-1', 3);
+      await flush();
+
+      const [update, error, ...rest] = dispatched(drawer);
+      assert.equal(rest.length, 0);
+      await assert.rejects(update.promise);
+      assert.deepEqual([error.type, error.error, error.code], ['shopify:cart:error', message, 'SERVICE_UNAVAILABLE']);
+    }
+  });
+
+  it('leaves the events of a standard action to Shopify', async () => {
+    globalThis.fetch = mock.fn(async () => json(200, SECTIONS));
+    const drawer = createTrackedDrawer();
+    await drawer.runAction(async () => ({}));
+    await flush();
+    assert.equal(dispatched(drawer).length, 0);
+  });
+
+  it('changes the cart without events or extra requests when the library is missing', async () => {
+    const drawer = createDrawer();
+    drawer.dispatchEvent = mock.fn();
+    await drawer.add({ id: 1, quantity: 1 });
+    await flush();
+    assert.equal(await drawer.standardEvents, null);
+    assert.equal(drawer.render.mock.callCount(), 1);
+    assert.equal(dispatched(drawer).length, 0);
+    assert.equal(globalThis.fetch.mock.callCount(), 1);
+  });
+});
+
 describe('reportLimit', () => {
   const data = (quantity) => ({ items: [{ key: 'line-1', quantity }] });
 

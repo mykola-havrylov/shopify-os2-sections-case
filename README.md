@@ -81,7 +81,9 @@ follow the cart without knowing the theme's code.
 **Try it.** Open a product page of the live demo, scroll down and run this in the browser console:
 
 ```js
-document.addEventListener('shopify:cart:lines-update', (event) => console.log(event.action, event.context));
+document.addEventListener('shopify:cart:lines-update', (event) => {
+  console.log(event.action, event.context);
+});
 
 await Shopify.actions.updateCart({
   lines: [{ merchandiseId: document.querySelector('[name="id"]').value, quantity: 1 }],
@@ -97,13 +99,11 @@ Checked with Gemini 4 Hydrogen in the
 the draft theme. Asked to "Change the mug quantity in my cart to 4", the model called `update_cart` on its own; the open
 drawer went from 2 to 4 in place, with one `update standard-action` event and no reload. No third-party app was tested.
 
-| Before: the page reloads and the drawer closes                                                                                                     | After: the open drawer updates in place                                                                                 |
-| -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| ![Without the configuration, the page reloads after Gemini changes the quantity, and the cart drawer is closed](docs/media/update-cart-before.gif) | ![With the configuration, the open cart drawer shows the quantity change from 2 to 4](docs/media/update-cart-after.gif) |
+![The same request to Gemini in two versions of the theme. Before: the page reloads and the cart drawer closes. After: the quantity changes from 2 to 4 and the drawer stays open](docs/media/update-cart-before-after.gif)
 
-Both recordings use the same request; "before" is the theme without the configuration. They leave out most of the wait
-for the model and hide the cart's access key. Edge cases and steps to
-reproduce them: [cart-drawer.md](docs/cart-drawer.md#changes-from-apps-and-agents).
+Made from two screen recordings of the same request; "before" is the theme without the configuration. The captions are
+added, and the wait for the model is cut. Edge cases and steps to reproduce them:
+[cart-drawer.md](docs/cart-drawer.md#changes-from-apps-and-agents).
 
 The rules for changing the theme are in [AGENTS.md](AGENTS.md) and its design decisions in [DESIGN.md](DESIGN.md), the
 files that [Shopify's Sidekick and local coding agents](https://shopify.dev/docs/storefronts/themes/agentic-workflows/agents-md)

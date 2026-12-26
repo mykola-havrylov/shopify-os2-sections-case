@@ -36,24 +36,24 @@ down opening the connection, so the first page on mobile is somewhat slower in p
 ## Lighthouse
 
 A stress test: every page is loaded alone with an empty cache on a much slower network. Lighthouse 13.4.1 in headless
-Chrome 159 on the published theme, 24 December 2026, third-party cookies blocked as in an incognito window (mobile:
-simulated slow 4G and 4× CPU slowdown; desktop: default desktop settings). Ranges cover all runs: 12 for home on mobile, 2
-for every other row.
+Chrome 159 on the published theme, 26 December 2026, third-party cookies blocked as in an incognito window (mobile:
+simulated slow 4G and 4× CPU slowdown; desktop: default desktop settings). Ranges cover all runs: 13 for home on
+mobile, 3 for home on desktop, 2 for every other row.
 
-| Page                  | Form factor | Performance | Accessibility | Best practices | SEO | LCP       | CLS     | TBT       |
-| --------------------- | ----------- | ----------- | ------------- | -------------- | --- | --------- | ------- | --------- |
-| Home                  | Mobile      | 78–95       | 100           | 96             | 100 | 2.3–4.6 s | 0–0.07¹ | 10–60 ms¹ |
-| Collection (Mugs)     | Mobile      | 96          | 100           | 96             | 100 | 2.2 s     | 0       | 50 ms     |
-| Product (tea cup)     | Mobile      | 95–96       | 100           | 96             | 100 | 2.2–2.4 s | 0       | 50 ms     |
-| Home                  | Desktop     | 97–99       | 100           | 96             | 100 | 1.0 s     | 0.001   | 0 ms      |
-| Collection (Mugs)     | Desktop     | 99–100      | 100           | 96             | 100 | 0.6–0.8 s | 0       | 0 ms      |
-| Product (cereal bowl) | Desktop     | 100         | 100           | 96             | 100 | 0.6 s     | 0       | 0 ms      |
+| Page                  | Form factor | Performance | Accessibility | Best practices | SEO | LCP       | CLS   | TBT      |
+| --------------------- | ----------- | ----------- | ------------- | -------------- | --- | --------- | ----- | -------- |
+| Home                  | Mobile      | 76–94       | 100           | 100            | 100 | 2.8–6.1 s | 0     | 10–60 ms |
+| Collection (Mugs)     | Mobile      | 83–97       | 100           | 100            | 100 | 2.2–4.3 s | 0     | 50–70 ms |
+| Product (tea cup)     | Mobile      | 88–91       | 100           | 100            | 100 | 3.3–3.7 s | 0     | 50 ms    |
+| Home                  | Desktop     | 97–99       | 100           | 100            | 100 | 0.9–1.2 s | 0.001 | 0 ms     |
+| Collection (Mugs)     | Desktop     | 99          | 100           | 100            | 100 | 0.9 s     | 0     | 0 ms     |
+| Product (cereal bowl) | Desktop     | 99–100      | 100           | 100            | 100 | 0.7–0.9 s | 0     | 0 ms     |
 
-¹ All categories, CLS and TBT come from 7 of the 12 runs; the other 5 recorded performance and LCP only. CLS was above 0
-in one run, when the hero text moved.
-
-- Best practices is 96 because the theme has no favicon and the browser's request for `/favicon.ico` returns 404.
-- With third-party cookies allowed, best practices is 73: Shopify's account component loads `shop.app`, which sets one.
+- The median for home on mobile is 89. The score follows LCP, which varies most between runs; blocking time and layout
+  shift stay low.
+- In an earlier set, on 24 December 2026, one of 7 mobile runs of the home page had a CLS of 0.07, when the hero text
+  moved.
+- With third-party cookies allowed, best practices is lower, 73 when checked on 24 December 2026: Shopify's account component loads `shop.app`, which sets one.
 
 ## Static checks
 
@@ -124,6 +124,5 @@ No broken images and no horizontal overflow on any page at 375, 768, 1280, 1440 
 
 ## Console
 
-No errors or warnings from the theme's own assets on any page. The browser logs a 404 for `/favicon.ico`, because the theme
-has no favicon. The remaining console entries come from Shopify
-platform scripts and the account component.
+No errors or warnings from the theme's own assets on any page. The remaining console entries come
+from Shopify platform scripts and the account component.

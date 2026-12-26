@@ -17,8 +17,11 @@ Cart AJAX API with bundled section rendering.
 **Problem and result.** A merchant needs landing pages they can build and rearrange without a developer, and
 customers need a cart that never loses or misreports a change. The theme gives the merchant four content sections, a rich-text utility section and a library of
 theme blocks with presets in the theme editor, and gives customers a cart drawer that keeps every change in order,
-announces it to screen readers and falls back to the cart page whenever JavaScript or the network fails. Lighthouse on
-the published theme: 95–100 performance, 100 accessibility, best practices and SEO ([quality.md](docs/quality.md)).
+announces it to screen readers and falls back to the cart page whenever JavaScript or the network fails. In an
+emulated shopper visit to the published theme on mobile 4G, the first page shows its main image in 1.15 s and the next
+ones in 0.35 s or less (75th percentile). Lighthouse, on a much slower simulated network: 78–95 performance for the home
+page on mobile, 95–100 for the other pages and desktop; 100 accessibility and SEO, 96 best practices
+([quality.md](docs/quality.md)).
 
 ## Sections and theme blocks
 

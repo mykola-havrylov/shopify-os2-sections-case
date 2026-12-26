@@ -1,6 +1,8 @@
 # AI-generated assets
 
 The 30 JPEG files in [`data/images/`](../data/images/) are AI-generated: 28 product images and 2 hero images.
+The store's favicon, [`data/favicon.png`](../data/favicon.png), is AI-generated too: a bowl drawn as vector shapes in the
+theme's colors, 512×512 px.
 
 | Date       | Tool                             | Scope                                          | Method                                                                  |
 | ---------- | -------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
@@ -23,4 +25,4 @@ Final sizes: products 1600×2000 px, desktop hero 2400×1350 px, mobile hero 120
 - The images show a fictional brand and fictional products. They are not photographs.
 - The repository author does not assert copyright in the AI-generated portions of these images.
 - The [MIT License](../LICENSE) covers the code and the documentation, not these images.
-- Use of the generated output is subject to the [OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/).
+- Use of the 30 JPEG images is subject to the [OpenAI Terms of Use](https://openai.com/policies/row-terms-of-use/).

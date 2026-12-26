@@ -9,56 +9,64 @@
  */
 {
   "current": {
+    "favicon": "shopify://shop_images/favicon.png",
+    "cart_free_shipping_threshold": 70,
+    "sections": {
+      "cart-drawer": {
+        "type": "cart-drawer",
+        "settings": {}
+      }
+    },
+    "content_for_index": [],
     "color_schemes": {
       "scheme-base": {
         "settings": {
-          "background": "#F6F1EA",
-          "foreground": "#2B2622",
-          "muted": "#6E655C",
-          "border": "#D9CFC2",
-          "surface": "#EDE5DA",
-          "button": "#9A5B3C",
-          "button_label": "#FFFFFF",
-          "secondary_button_label": "#2B2622"
+          "background": "#f6f1ea",
+          "foreground": "#2b2622",
+          "muted": "#6e655c",
+          "border": "#d9cfc2",
+          "surface": "#ede5da",
+          "button": "#9a5b3c",
+          "button_label": "#ffffff",
+          "secondary_button_label": "#2b2622"
         }
       },
       "scheme-surface": {
         "settings": {
-          "background": "#EDE5DA",
-          "foreground": "#2B2622",
-          "muted": "#6E655C",
-          "border": "#D2C6B7",
-          "surface": "#E3D9CC",
-          "button": "#9A5B3C",
-          "button_label": "#FFFFFF",
-          "secondary_button_label": "#2B2622"
+          "background": "#ede5da",
+          "foreground": "#2b2622",
+          "muted": "#6e655c",
+          "border": "#d2c6b7",
+          "surface": "#e3d9cc",
+          "button": "#9a5b3c",
+          "button_label": "#ffffff",
+          "secondary_button_label": "#2b2622"
         }
       },
       "scheme-inverse": {
         "settings": {
-          "background": "#2B2622",
-          "foreground": "#F6F1EA",
-          "muted": "#C9BFB3",
-          "border": "#4A433D",
-          "surface": "#38312C",
-          "button": "#F6F1EA",
-          "button_label": "#2B2622",
-          "secondary_button_label": "#F6F1EA"
+          "background": "#2b2622",
+          "foreground": "#f6f1ea",
+          "muted": "#c9bfb3",
+          "border": "#4a433d",
+          "surface": "#38312c",
+          "button": "#f6f1ea",
+          "button_label": "#2b2622",
+          "secondary_button_label": "#f6f1ea"
         }
       },
       "scheme-accent": {
         "settings": {
-          "background": "#9A5B3C",
-          "foreground": "#FFFFFF",
-          "muted": "#F6F1EA",
-          "border": "#B0785B",
-          "surface": "#8A5034",
-          "button": "#FFFFFF",
-          "button_label": "#2B2622",
-          "secondary_button_label": "#FFFFFF"
+          "background": "#9a5b3c",
+          "foreground": "#ffffff",
+          "muted": "#f6f1ea",
+          "border": "#b0785b",
+          "surface": "#8a5034",
+          "button": "#ffffff",
+          "button_label": "#2b2622",
+          "secondary_button_label": "#ffffff"
         }
       }
-    },
-    "cart_free_shipping_threshold": 70
+    }
   }
 }
